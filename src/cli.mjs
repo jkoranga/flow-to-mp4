@@ -1,8 +1,9 @@
 import fs from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import http from 'node:http';
 import { checkFlowSession, openLoginSession } from './flow/browser.mjs';
 import { runFlowToYouTubePipeline } from './pipeline.mjs';
-import { getValidAccessToken } from './youtube/oauth.mjs';
+import { createPkceAuthUrl, exchangeAuthCode, getValidAccessToken } from './youtube/oauth.mjs';
 import { parseMetadataBundle } from './youtube/metadata.mjs';
 import { uploadVideoToYouTube } from './youtube/uploader.mjs';
 
@@ -30,6 +31,46 @@ await loadEnvIfPresent();
 
 if (command === 'login') {
   await openLoginSession();
+} else if (command === 'yt-login') {
+  const port = Number(process.env.PORT || 3737);
+  const { url, state, codeVerifier } = createPkceAuthUrl();
+  console.log('\n[flow-to-mp4] Open this URL in your browser to connect your YouTube channel once:\n');
+  console.log(url, '\n');
+
+  await new Promise((resolve, reject) => {
+    const server = http.createServer(async (req, res) => {
+      const reqUrl = new URL(req.url || '/', `http://localhost:${port}`);
+      if (reqUrl.pathname !== '/api/youtube/callback') {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      const code = reqUrl.searchParams.get('code');
+      const returnedState = reqUrl.searchParams.get('state');
+      if (!code || returnedState !== state) {
+        res.writeHead(400);
+        res.end('Invalid OAuth state.');
+        server.close();
+        reject(new Error('Invalid OAuth state.'));
+        return;
+      }
+      try {
+        const record = await exchangeAuthCode({ code, codeVerifier });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<h2>Connected: ${record.channel.title}</h2><p>Refresh token saved locally. You can close this tab.</p>`);
+        console.log(`[flow-to-mp4] Connected YouTube channel: ${record.channel.title} (${record.channel.id})`);
+        console.log('[flow-to-mp4] Refresh token encrypted & saved. You will not need to log in again.');
+        server.close();
+        resolve();
+      } catch (err) {
+        res.writeHead(500);
+        res.end(err.message);
+        server.close();
+        reject(err);
+      }
+    });
+    server.listen(port);
+  });
 } else if (command === 'status') {
   const session = await checkFlowSession();
   console.log(JSON.stringify(session, null, 2));

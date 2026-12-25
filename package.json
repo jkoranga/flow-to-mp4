@@ -8,6 +8,7 @@
     "build": "node -e \"console.log('flow-to-mp4 static web ready')\"",
     "start": "node src/server.mjs",
     "login": "node src/cli.mjs login",
+    "yt-login": "node src/cli.mjs yt-login",
     "pipeline": "node src/cli.mjs pipeline",
     "upload": "node src/cli.mjs upload",
     "mcp": "node mcp/server.mjs",
