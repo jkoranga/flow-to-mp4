@@ -8,6 +8,7 @@
       :root {
         --bg: #0b0f17;
         --panel: #131a26;
+        --panel-2: #0e1420;
         --border: #233046;
         --text: #e6edf7;
         --muted: #8fa1bc;
@@ -25,9 +26,9 @@
         line-height: 1.5;
       }
       .wrap {
-        max-width: 1020px;
+        max-width: 1120px;
         margin: 0 auto;
-        padding: 24px 18px 48px;
+        padding: 24px 18px 56px;
       }
       header {
         display: flex;
@@ -35,13 +36,14 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        margin-bottom: 20px;
+        margin-bottom: 18px;
       }
-      h1 { margin: 0; font-size: 1.4rem; }
-      .sub { color: var(--muted); font-size: 0.9rem; }
+      h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+      .sub { color: var(--muted); font-size: 0.88rem; }
+      .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
         gap: 16px;
       }
       .card {
@@ -53,10 +55,15 @@
       .card h2 {
         margin: 0 0 12px;
         font-size: 1.05rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
       }
       label {
-        display: block;
-        font-size: 0.85rem;
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.83rem;
         color: var(--muted);
         margin-top: 10px;
         margin-bottom: 4px;
@@ -66,23 +73,45 @@
       textarea,
       select {
         width: 100%;
-        background: #0d131d;
+        background: var(--panel-2);
         color: var(--text);
         border: 1px solid var(--border);
         border-radius: 8px;
         padding: 9px 11px;
         font: inherit;
-        font-size: 0.92rem;
+        font-size: 0.9rem;
       }
-      textarea { min-height: 88px; resize: vertical; }
-      .row { display: flex; gap: 10px; }
-      .row > * { flex: 1; }
+      textarea { min-height: 86px; resize: vertical; }
+      pre {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 0.8rem;
+        overflow-x: auto;
+        color: #b8d0ff;
+        margin: 10px 0 0;
+        max-height: 280px;
+      }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .row > * { flex: 1; min-width: 140px; }
+      .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+      .chip {
+        background: #1a2436;
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+      .chip:hover { border-color: var(--accent); }
       .check {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-top: 12px;
-        font-size: 0.9rem;
+        margin-top: 10px;
+        font-size: 0.88rem;
         color: var(--text);
       }
       .btn {
@@ -94,18 +123,18 @@
         color: #fff;
         border: none;
         border-radius: 8px;
-        padding: 10px 16px;
+        padding: 10px 15px;
         font-weight: 600;
         cursor: pointer;
         text-decoration: none;
-        font-size: 0.92rem;
+        font-size: 0.9rem;
       }
       .btn.secondary { background: #1e293b; border: 1px solid var(--border); }
-      .btn.danger { background: #7f1d1d; }
+      .btn.sm { padding: 6px 10px; font-size: 0.8rem; }
       .btn:disabled { opacity: 0.55; cursor: not-allowed; }
       .pill {
         display: inline-block;
-        padding: 3px 9px;
+        padding: 3px 10px;
         border-radius: 999px;
         font-size: 0.78rem;
         font-weight: 600;
@@ -114,9 +143,10 @@
       }
       .pill.ok { background: rgba(46, 204, 113, 0.16); color: var(--ok); }
       .pill.warn { background: rgba(243, 156, 18, 0.16); color: var(--warn); }
+      .pill.err { background: rgba(231, 76, 60, 0.16); color: var(--err); }
       .progress-bar {
         height: 8px;
-        background: #0d131d;
+        background: var(--panel-2);
         border-radius: 999px;
         overflow: hidden;
         margin: 12px 0 6px;
@@ -131,7 +161,7 @@
       table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 0.86rem;
+        font-size: 0.85rem;
         margin-top: 8px;
       }
       th, td {
@@ -150,14 +180,21 @@
           <h1>flow-to-mp4</h1>
           <div class="sub">Google Flow Video Generator + Automatic YouTube Upload with Metadata &amp; Receipts</div>
         </div>
-        <div id="channelStatus">
-          <span class="pill">Checking status...</span>
+        <div class="badges">
+          <span id="runtimeBadge" class="pill">Detecting runtime...</span>
+          <span id="channelStatus"><span class="pill">Checking YouTube...</span></span>
         </div>
       </header>
 
       <div class="grid">
         <section class="card">
           <h2>1. Google Flow Prompt</h2>
+          <div class="presets">
+            <button type="button" class="chip" onclick="applyPreset('himalayas')">Himalayan Sunrise (Hindi)</button>
+            <button type="button" class="chip" onclick="applyPreset('tech')">Tech Product Reveal</button>
+            <button type="button" class="chip" onclick="applyPreset('ocean')">Ocean Drone Short</button>
+          </div>
+
           <label for="prompt">Video Prompt</label>
           <textarea id="prompt" placeholder="Cinematic drone shot over misty Himalayan mountains at sunrise, golden hour, 4k..."></textarea>
 
@@ -171,30 +208,51 @@
             </div>
             <div>
               <label for="flowSession">Flow Browser Session</label>
-              <button type="button" class="btn secondary" style="width:100%" onclick="checkFlow()">Check Flow Login</button>
+              <button type="button" id="flowCheckBtn" class="btn secondary" style="width:100%" onclick="checkFlow()">Check Flow Login</button>
             </div>
           </div>
-          <div id="flowInfo" class="sub" style="margin-top:8px;">Run <code>npm run login</code> once to sign into flow.google.com.</div>
+          <div id="flowInfo" class="sub" style="margin-top:8px;">Run <code>npm run login</code> locally to sign into flow.google.com.</div>
+
+          <div style="margin-top: 16px;">
+            <label for="bundleJson">Import Metadata JSON Bundle (optional, supports short/long)</label>
+            <textarea id="bundleJson" style="min-height: 70px; font-family: monospace; font-size: 0.8rem;" placeholder='{"short":{"title":"...","description":"...","mode":"private"}}'></textarea>
+            <div class="row" style="margin-top: 8px;">
+              <button type="button" class="btn secondary sm" onclick="importBundle('short')">Load Short Variant</button>
+              <button type="button" class="btn secondary sm" onclick="importBundle('long')">Load Long Variant</button>
+            </div>
+          </div>
         </section>
 
         <section class="card">
-          <h2>2. YouTube Channel &amp; Metadata</h2>
+          <h2>
+            <span>2. YouTube Channel &amp; Metadata</span>
+            <span id="langBadge" class="pill">Lang: en</span>
+          </h2>
           <div id="ytControls" style="margin-bottom: 10px;"></div>
 
-          <label for="title">Video Title</label>
-          <input type="text" id="title" maxlength="100" placeholder="Himalayan Sunrise — AI Cinematic Short" />
+          <label for="title">
+            <span>Video Title</span>
+            <span id="titleCount">0 / 100</span>
+          </label>
+          <input type="text" id="title" maxlength="100" placeholder="Himalayan Sunrise — AI Cinematic Short" oninput="updateCounters()" />
 
-          <label for="description">Description</label>
-          <textarea id="description" placeholder="Generated with Google Flow..."></textarea>
+          <label for="description">
+            <span>Description</span>
+            <span id="descCount">0 / 5000</span>
+          </label>
+          <textarea id="description" placeholder="Generated with Google Flow..." oninput="updateCounters()"></textarea>
 
           <div class="row">
             <div>
               <label for="hashtags">Hashtags</label>
-              <input type="text" id="hashtags" placeholder="#shorts #ai #cinematic" />
+              <input type="text" id="hashtags" placeholder="#shorts #ai #cinematic" oninput="updateCounters()" />
             </div>
             <div>
-              <label for="tags">Tags (comma-separated)</label>
-              <input type="text" id="tags" placeholder="google flow, ai video, himalayas" />
+              <label for="tags">
+                <span>Tags (comma-separated)</span>
+                <span id="tagsCount">0 / 500</span>
+              </label>
+              <input type="text" id="tags" placeholder="google flow, ai video, himalayas" oninput="updateCounters()" />
             </div>
           </div>
 
@@ -231,28 +289,36 @@
             Automatically upload to YouTube after Google Flow finishes
           </label>
 
-          <div style="margin-top: 16px;">
-            <button id="runBtn" class="btn" style="width:100%" onclick="startJob()">Generate Video &amp; Auto-Upload</button>
+          <div class="row" style="margin-top: 14px;">
+            <button type="button" class="btn secondary" onclick="previewPayload()">Analyze Metadata</button>
+            <button id="runBtn" class="btn" onclick="startJob()">Generate &amp; Auto-Upload</button>
           </div>
         </section>
       </div>
 
       <section class="card" style="margin-top: 16px;">
-        <h2>3. Live Pipeline Status</h2>
+        <h2>
+          <span>3. Live Pipeline Status &amp; API Payload Analyzer</span>
+          <span id="validationBadge" class="pill">Ready</span>
+        </h2>
         <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
-        <div id="jobMessage" class="sub">Idle — ready to start.</div>
+        <div id="jobMessage" class="sub">Idle — ready to analyze or run pipeline.</div>
+        <pre id="payloadPreview">Click "Analyze Metadata" to inspect the exact YouTube Data API v3 { snippet, status } payload.</pre>
       </section>
 
       <section class="card" style="margin-top: 16px;">
-        <h2>4. Upload Receipts (Duplicate Protection Manifest)</h2>
+        <h2>
+          <span>4. Upload Receipts (Duplicate Protection Manifest)</span>
+          <button type="button" class="btn secondary sm" onclick="clearLocalReceipts()">Clear Demo Receipts</button>
+        </h2>
         <table>
           <thead>
             <tr>
               <th>Episode ID</th>
               <th>Title</th>
               <th>Visibility</th>
-              <th>Video</th>
-              <th>Uploaded</th>
+              <th>Video / Mode</th>
+              <th>Receipt</th>
             </tr>
           </thead>
           <tbody id="receiptsBody">
@@ -263,26 +329,205 @@
     </div>
 
     <script>
+      let runtimeMode = 'vercel';
+      const LOCAL_RECEIPTS_KEY = 'flow_to_mp4_demo_receipts_v1';
+
+      const PRESETS = {
+        himalayas: {
+          prompt: 'Cinematic drone shot over misty Himalayan mountains at sunrise, golden hour light, 4k realistic',
+          aspectRatio: '9:16',
+          title: 'हिमालय की सुबह — AI Cinematic Short',
+          description: 'सुंदर पहाड़ों का दृश्य Google Flow से तैयार किया गया।\n#shorts #himalayas',
+          hashtags: '#cinematic #aivideo',
+          tags: 'himalayas, google flow, ai video, sunrise, shorts',
+          mode: 'private',
+        },
+        tech: {
+          prompt: 'Sleek matte black smartphone rotating on a dark studio pedestal with soft blue rim lighting, macro 4k',
+          aspectRatio: '16:9',
+          title: 'Next-Gen Studio Reveal — Google Flow Render',
+          description: '3D-style product showcase generated via Google Flow automation.',
+          hashtags: '#tech #ai #productdesign',
+          tags: 'product reveal, google flow, ai commercial, 4k',
+          mode: 'unlisted',
+        },
+        ocean: {
+          prompt: 'Turquoise ocean waves crashing against volcanic black sand beach from top-down aerial view',
+          aspectRatio: '9:16',
+          title: 'Volcanic Coastline Waves #shorts',
+          description: 'Aerial coastal loop generated with Google Flow.',
+          hashtags: '#ocean #nature #shorts',
+          tags: 'ocean, drone, ai video, nature',
+          mode: 'private',
+        },
+      };
+
+      function applyPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        document.getElementById('prompt').value = p.prompt;
+        document.getElementById('aspectRatio').value = p.aspectRatio;
+        document.getElementById('title').value = p.title;
+        document.getElementById('description').value = p.description;
+        document.getElementById('hashtags').value = p.hashtags;
+        document.getElementById('tags').value = p.tags;
+        document.getElementById('mode').value = p.mode;
+        updateCounters();
+        previewPayload();
+      }
+
       const modeEl = document.getElementById('mode');
       modeEl.addEventListener('change', () => {
         document.getElementById('scheduleWrap').style.display = modeEl.value === 'scheduled' ? 'block' : 'none';
       });
 
+      function updateCounters() {
+        const title = document.getElementById('title').value;
+        const desc = document.getElementById('description').value;
+        const tags = document.getElementById('tags').value;
+        document.getElementById('titleCount').textContent = `${title.length} / 100`;
+        document.getElementById('descCount').textContent = `${desc.length} / 5000`;
+        document.getElementById('tagsCount').textContent = `${tags.length} / 500`;
+        const isHindi = /[\u0900-\u097F]/.test(title + desc);
+        document.getElementById('langBadge').textContent = `Lang: ${isHindi ? 'hi' : 'en'}`;
+      }
+
+      function gatherMetadata() {
+        const publishLocal = document.getElementById('publishAt').value;
+        return {
+          title: document.getElementById('title').value,
+          description: document.getElementById('description').value,
+          hashtags: document.getElementById('hashtags').value,
+          tags: document.getElementById('tags').value,
+          mode: document.getElementById('mode').value,
+          publishAt: publishLocal ? new Date(publishLocal).toISOString() : undefined,
+          audience: document.getElementById('audience').value,
+          containsSyntheticMedia: document.getElementById('synthetic').checked,
+        };
+      }
+
+      async function importBundle(variant) {
+        const raw = document.getElementById('bundleJson').value.trim();
+        if (!raw) return;
+        const res = await fetch('/api/metadata-preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bundle: raw, variant }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById('validationBadge').className = 'pill err';
+          document.getElementById('validationBadge').textContent = 'Invalid Bundle';
+          document.getElementById('payloadPreview').textContent = data.error;
+          return;
+        }
+        const s = data.resource.snippet;
+        const st = data.resource.status;
+        document.getElementById('title').value = s.title;
+        document.getElementById('description').value = s.description;
+        document.getElementById('tags').value = s.tags.join(', ');
+        document.getElementById('mode').value = st.publishAt ? 'scheduled' : st.privacyStatus;
+        document.getElementById('audience').value = st.selfDeclaredMadeForKids ? 'kids' : 'general';
+        document.getElementById('synthetic').checked = st.containsSyntheticMedia;
+        updateCounters();
+        previewPayload();
+      }
+
+      function buildClientPreview(m) {
+        const isHindi = /[\u0900-\u097F]/.test((m.title || '') + (m.description || ''));
+        const lang = isHindi ? 'hi' : 'en';
+        const tags = String(m.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
+        const hashtags = String(m.hashtags || '').split(/[\s,]+/).map((h) => h.trim()).filter(Boolean).map((h) => (h.startsWith('#') ? h : '#' + h));
+        const desc = [String(m.description || '').trim(), hashtags.join(' ')].filter(Boolean).join('\n\n');
+        return {
+          snippet: {
+            title: String(m.title || '').trim(),
+            description: desc,
+            tags,
+            categoryId: '22',
+            defaultLanguage: lang,
+            defaultAudioLanguage: lang,
+          },
+          status: {
+            privacyStatus: m.mode === 'scheduled' ? 'private' : (m.mode || 'private'),
+            ...(m.mode === 'scheduled' && m.publishAt ? { publishAt: m.publishAt } : {}),
+            selfDeclaredMadeForKids: m.audience === 'kids',
+            containsSyntheticMedia: Boolean(m.containsSyntheticMedia),
+            license: 'youtube',
+            embeddable: true,
+            publicStatsViewable: true,
+          },
+        };
+      }
+
+      async function previewPayload() {
+        const badge = document.getElementById('validationBadge');
+        const pre = document.getElementById('payloadPreview');
+        const meta = gatherMetadata();
+        try {
+          const res = await fetch('/api/metadata-preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(meta),
+          });
+          const data = await res.json();
+          if (res.ok && data.resource) {
+            badge.className = 'pill ok';
+            badge.textContent = `Valid (${data.stats.detectedLanguage})`;
+            pre.textContent = JSON.stringify(data.resource, null, 2);
+            return data.resource;
+          }
+          if (res.status === 400) {
+            badge.className = 'pill err';
+            badge.textContent = 'Validation Error';
+            pre.textContent = data.error;
+            return null;
+          }
+        } catch {
+          // Fall back to client-side preview
+        }
+        const fallback = buildClientPreview(meta);
+        if (!fallback.snippet.title) {
+          badge.className = 'pill err';
+          badge.textContent = 'Validation Error';
+          pre.textContent = 'Title is required';
+          return null;
+        }
+        badge.className = 'pill ok';
+        badge.textContent = `Valid (${fallback.snippet.defaultLanguage})`;
+        pre.textContent = JSON.stringify(fallback, null, 2);
+        return fallback;
+      }
+
       async function loadStatus() {
         const res = await fetch('/api/status');
         const data = await res.json();
+        runtimeMode = data.runtime || 'vercel';
+
+        const rtEl = document.getElementById('runtimeBadge');
+        if (runtimeMode === 'local') {
+          rtEl.className = 'pill ok';
+          rtEl.textContent = 'Local Studio (Chrome Ready)';
+        } else {
+          rtEl.className = 'pill warn';
+          rtEl.textContent = 'Vercel Preview (Dry-Run Mode)';
+          document.getElementById('flowCheckBtn').disabled = true;
+          document.getElementById('flowInfo').textContent =
+            'Vercel mode simulates Flow + SHA-256 + Duplicate Check. Run `npm start` locally for real Chrome automation.';
+          document.getElementById('runBtn').textContent = 'Simulate Flow & Auto-Upload';
+        }
+
         const statusEl = document.getElementById('channelStatus');
         const ytControls = document.getElementById('ytControls');
-
         if (data.youtubeChannel) {
           statusEl.innerHTML = `<span class="pill ok">YouTube: ${data.youtubeChannel.title}</span>`;
-          ytControls.innerHTML = `<button class="btn secondary" onclick="disconnectYT()">Disconnect ${data.youtubeChannel.title}</button>`;
+          ytControls.innerHTML = `<button class="btn secondary sm" onclick="disconnectYT()">Disconnect ${data.youtubeChannel.title}</button>`;
         } else if (data.oauthConfigured) {
           statusEl.innerHTML = `<span class="pill warn">YouTube Not Connected</span>`;
-          ytControls.innerHTML = `<a class="btn" href="/api/youtube/auth">Connect YouTube Channel</a>`;
+          ytControls.innerHTML = `<a class="btn sm" href="/api/youtube/auth">Connect YouTube Channel</a>`;
         } else {
-          statusEl.innerHTML = `<span class="pill warn">Set YOUTUBE_CLIENT_ID in .env</span>`;
-          ytControls.innerHTML = `<span class="sub">Configure OAuth in <code>.env</code> to enable uploads.</span>`;
+          statusEl.innerHTML = `<span class="pill warn">OAuth Env Not Set</span>`;
+          ytControls.innerHTML = `<span class="sub">Set <code>YOUTUBE_CLIENT_ID</code> &amp; <code>YOUTUBE_CLIENT_SECRET</code> in Vercel/<code>.env</code> for live uploads.</span>`;
         }
         loadReceipts();
       }
@@ -302,72 +547,163 @@
           : 'Not signed in — run `npm run login` in terminal.';
       }
 
+      function getDemoReceipts() {
+        try {
+          return JSON.parse(localStorage.getItem(LOCAL_RECEIPTS_KEY) || '[]');
+        } catch {
+          return [];
+        }
+      }
+
+      function clearLocalReceipts() {
+        localStorage.removeItem(LOCAL_RECEIPTS_KEY);
+        loadReceipts();
+      }
+
+      function downloadReceipt(idx) {
+        const list = getDemoReceipts();
+        const r = list[idx];
+        if (!r) return;
+        const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `YouTube-Receipt-${r.episodeId}.json`;
+        a.click();
+      }
+
       async function loadReceipts() {
-        const res = await fetch('/api/receipts');
-        const data = await res.json();
+        let receipts = [];
+        if (runtimeMode === 'local') {
+          const res = await fetch('/api/receipts');
+          const data = await res.json();
+          receipts = data.receipts || [];
+        } else {
+          receipts = getDemoReceipts();
+        }
+
         const body = document.getElementById('receiptsBody');
-        if (!data.receipts?.length) {
+        if (!receipts.length) {
           body.innerHTML = '<tr><td colspan="5" class="sub">No uploads recorded yet.</td></tr>';
           return;
         }
-        body.innerHTML = data.receipts
+        body.innerHTML = receipts
           .map(
-            (r) => `<tr>
+            (r, idx) => `<tr>
               <td><code>${r.episodeId}</code></td>
               <td>${r.title}</td>
               <td>${r.visibility}</td>
-              <td><a href="${r.watchUrl}" target="_blank">${r.videoId}</a> · <a href="${r.studioUrl}" target="_blank">Studio</a></td>
-              <td>${new Date(r.uploadedAt).toLocaleString()}</td>
+              <td>${r.simulated ? '<span class="pill warn">Simulated</span>' : `<a href="${r.watchUrl}" target="_blank">${r.videoId}</a>`}</td>
+              <td><button class="btn secondary sm" onclick="downloadReceipt(${idx})">JSON</button></td>
             </tr>`
           )
           .join('');
       }
 
-      async function startJob() {
-        const btn = document.getElementById('runBtn');
-        btn.disabled = true;
-        const publishLocal = document.getElementById('publishAt').value;
-        const payload = {
-          prompt: document.getElementById('prompt').value,
-          aspectRatio: document.getElementById('aspectRatio').value,
-          autoUpload: document.getElementById('autoUpload').checked,
-          metadata: {
-            title: document.getElementById('title').value,
-            description: document.getElementById('description').value,
-            hashtags: document.getElementById('hashtags').value,
-            tags: document.getElementById('tags').value,
-            mode: document.getElementById('mode').value,
-            publishAt: publishLocal ? new Date(publishLocal).toISOString() : undefined,
-            audience: document.getElementById('audience').value,
-            containsSyntheticMedia: document.getElementById('synthetic').checked,
-          },
-        };
+      async function sha256Hex(text) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
 
-        const res = await fetch('/api/jobs', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const { jobId, error } = await res.json();
-        if (error) {
-          document.getElementById('jobMessage').textContent = 'Error: ' + error;
-          btn.disabled = false;
+      async function runVercelSimulation() {
+        const resource = await previewPayload();
+        if (!resource) return;
+
+        const prompt = document.getElementById('prompt').value.trim();
+        if (!prompt) {
+          document.getElementById('jobMessage').textContent = 'Error: Enter a Google Flow prompt first.';
           return;
         }
 
-        const timer = setInterval(async () => {
-          const jr = await fetch(`/api/jobs/${jobId}`);
-          const job = await jr.json();
-          document.getElementById('progressFill').style.width = `${job.percent || 10}%`;
-          document.getElementById('jobMessage').textContent = `[${job.stage}] ${job.message}`;
-          if (job.status === 'completed' || job.status === 'failed') {
-            clearInterval(timer);
-            btn.disabled = false;
-            loadReceipts();
-          }
-        }, 1500);
+        const fill = document.getElementById('progressFill');
+        const msg = document.getElementById('jobMessage');
+        const steps = [
+          [20, '[prompting] Submitting prompt to Google Flow...'],
+          [45, '[generating] Rendering MP4 in Google Flow...'],
+          [70, '[hashing] Computing SHA-256 & checking duplicate manifest...'],
+          [90, '[uploading] Streaming 2 MiB chunks to YouTube Data API v3...'],
+        ];
+        for (const [pct, text] of steps) {
+          fill.style.width = `${pct}%`;
+          msg.textContent = text;
+          await new Promise((r) => setTimeout(r, 350));
+        }
+
+        const hash = await sha256Hex(`${prompt}|${document.getElementById('aspectRatio').value}`);
+        const episodeId = `ep-${hash.slice(0, 16)}`;
+        const titleKey = resource.snippet.title.trim().toLowerCase().replace(/\s+/g, ' ');
+        const existing = getDemoReceipts();
+        const dup = existing.find(
+          (r) => r.episodeId === episodeId || r.title.trim().toLowerCase().replace(/\s+/g, ' ') === titleKey
+        );
+        if (dup) {
+          fill.style.width = '100%';
+          msg.textContent = `Blocked (HTTP 409 Duplicate): Already uploaded as "${dup.title}" (${dup.episodeId}).`;
+          return;
+        }
+
+        const receipt = {
+          episodeId,
+          sha256: hash,
+          title: resource.snippet.title,
+          visibility: resource.status.privacyStatus,
+          audience: resource.status.selfDeclaredMadeForKids ? 'kids' : 'general',
+          containsSyntheticMedia: resource.status.containsSyntheticMedia,
+          uploadedAt: new Date().toISOString(),
+          videoId: `demo_${hash.slice(0, 8)}`,
+          simulated: true,
+        };
+        localStorage.setItem(LOCAL_RECEIPTS_KEY, JSON.stringify([receipt, ...existing].slice(0, 50)));
+        fill.style.width = '100%';
+        msg.textContent = `[done] Simulated upload complete! Receipt ${episodeId} saved.`;
+        loadReceipts();
       }
 
+      async function startJob() {
+        const btn = document.getElementById('runBtn');
+        btn.disabled = true;
+        try {
+          if (runtimeMode !== 'local') {
+            await runVercelSimulation();
+            return;
+          }
+
+          const res = await fetch('/api/jobs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: document.getElementById('prompt').value,
+              aspectRatio: document.getElementById('aspectRatio').value,
+              autoUpload: document.getElementById('autoUpload').checked,
+              metadata: gatherMetadata(),
+            }),
+          });
+          const { jobId, error } = await res.json();
+          if (error) {
+            document.getElementById('jobMessage').textContent = 'Error: ' + error;
+            return;
+          }
+
+          await new Promise((resolve) => {
+            const timer = setInterval(async () => {
+              const jr = await fetch(`/api/jobs/${jobId}`);
+              const job = await jr.json();
+              document.getElementById('progressFill').style.width = `${job.percent || 10}%`;
+              document.getElementById('jobMessage').textContent = `[${job.stage}] ${job.message}`;
+              if (job.status === 'completed' || job.status === 'failed') {
+                clearInterval(timer);
+                loadReceipts();
+                resolve();
+              }
+            }, 1500);
+          });
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      applyPreset('himalayas');
       loadStatus();
     </script>
   </body>

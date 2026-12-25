@@ -5,6 +5,7 @@
   "type": "module",
   "main": "src/index.mjs",
   "scripts": {
+    "build": "node -e \"console.log('flow-to-mp4 static web ready')\"",
     "start": "node src/server.mjs",
     "login": "node src/cli.mjs login",
     "pipeline": "node src/cli.mjs pipeline",

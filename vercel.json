@@ -1,0 +1,18 @@
+{
+  "framework": null,
+  "outputDirectory": "web",
+  "buildCommand": "npm run build",
+  "functions": {
+    "api/*.mjs": {
+      "maxDuration": 60
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ]
+}

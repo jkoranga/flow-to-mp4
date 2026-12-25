@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkFlowSession } from './flow/browser.mjs';
 import { runFlowToYouTubePipeline } from './pipeline.mjs';
+import { buildYouTubeVideoResource, parseMetadataBundle } from './youtube/metadata.mjs';
 import { readManifest } from './youtube/manifest.mjs';
 import {
   createPkceAuthUrl,
@@ -57,6 +58,12 @@ export function createServer() {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
     try {
+      if (req.method === 'GET' && url.pathname === '/favicon.ico') {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+
       if (req.method === 'GET' && url.pathname === '/') {
         const html = await fs.readFile(path.join(webDir, 'index.html'), 'utf8');
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -69,10 +76,36 @@ export function createServer() {
         const tokenRecord = await loadTokenRecord();
         const manifest = await readManifest();
         sendJson(res, 200, {
+          runtime: 'local',
+          flowAutomationAvailable: true,
           oauthConfigured: oauth.configured,
           youtubeChannel: tokenRecord?.channel || null,
           receiptsCount: manifest.receipts.length,
         });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/metadata-preview') {
+        const body = await readJsonBody(req);
+        try {
+          const resource = body.bundle
+            ? parseMetadataBundle(body.bundle, body.variant || 'short')
+            : buildYouTubeVideoResource(body);
+          const tagsJoined = resource.snippet.tags.join(', ');
+          sendJson(res, 200, {
+            valid: true,
+            resource,
+            stats: {
+              titleLength: resource.snippet.title.length,
+              descriptionLength: resource.snippet.description.length,
+              tagsLength: tagsJoined.length,
+              tagCount: resource.snippet.tags.length,
+              detectedLanguage: resource.snippet.defaultLanguage,
+            },
+          });
+        } catch (err) {
+          sendJson(res, 400, { valid: false, error: err.message || 'Invalid metadata' });
+        }
         return;
       }
 
