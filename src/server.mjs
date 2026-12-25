@@ -79,6 +79,7 @@ export function createServer() {
           runtime: 'local',
           flowAutomationAvailable: true,
           oauthConfigured: oauth.configured,
+          clientId: oauth.clientId || '',
           youtubeChannel: tokenRecord?.channel || null,
           receiptsCount: manifest.receipts.length,
         });

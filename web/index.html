@@ -13,6 +13,7 @@
         --text: #e6edf7;
         --muted: #8fa1bc;
         --accent: #4f8cff;
+        --yt: #ff3b3b;
         --ok: #2ecc71;
         --warn: #f39c12;
         --err: #e74c3c;
@@ -70,6 +71,7 @@
       }
       input[type="text"],
       input[type="datetime-local"],
+      input[type="file"],
       textarea,
       select {
         width: 100%;
@@ -129,6 +131,7 @@
         text-decoration: none;
         font-size: 0.9rem;
       }
+      .btn.yt { background: #c02626; }
       .btn.secondary { background: #1e293b; border: 1px solid var(--border); }
       .btn.sm { padding: 6px 10px; font-size: 0.8rem; }
       .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -144,6 +147,31 @@
       .pill.ok { background: rgba(46, 204, 113, 0.16); color: var(--ok); }
       .pill.warn { background: rgba(243, 156, 18, 0.16); color: var(--warn); }
       .pill.err { background: rgba(231, 76, 60, 0.16); color: var(--err); }
+      .yt-box {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      .channel-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .channel-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .channel-meta img {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid var(--border);
+      }
       .progress-bar {
         height: 8px;
         background: var(--panel-2);
@@ -182,20 +210,20 @@
         </div>
         <div class="badges">
           <span id="runtimeBadge" class="pill">Detecting runtime...</span>
-          <span id="channelStatus"><span class="pill">Checking YouTube...</span></span>
+          <span id="channelStatus"><span class="pill">YouTube Not Connected</span></span>
         </div>
       </header>
 
       <div class="grid">
         <section class="card">
-          <h2>1. Google Flow Prompt</h2>
+          <h2>1. Google Flow Prompt &amp; MP4 Source</h2>
           <div class="presets">
             <button type="button" class="chip" onclick="applyPreset('himalayas')">Himalayan Sunrise (Hindi)</button>
             <button type="button" class="chip" onclick="applyPreset('tech')">Tech Product Reveal</button>
             <button type="button" class="chip" onclick="applyPreset('ocean')">Ocean Drone Short</button>
           </div>
 
-          <label for="prompt">Video Prompt</label>
+          <label for="prompt">Video Prompt (for Google Flow Chrome Automation)</label>
           <textarea id="prompt" placeholder="Cinematic drone shot over misty Himalayan mountains at sunrise, golden hour, 4k..."></textarea>
 
           <div class="row">
@@ -213,9 +241,15 @@
           </div>
           <div id="flowInfo" class="sub" style="margin-top:8px;">Run <code>npm run login</code> locally to sign into flow.google.com.</div>
 
-          <div style="margin-top: 16px;">
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+            <label for="mp4File">Or Pick Downloaded Google Flow MP4 (Direct Browser Upload)</label>
+            <input type="file" id="mp4File" accept="video/mp4,video/*" onchange="onFilePicked()" />
+            <div id="fileInfo" class="sub" style="margin-top: 6px;">No MP4 selected — select a file to upload directly to YouTube from Vercel.</div>
+          </div>
+
+          <div style="margin-top: 14px;">
             <label for="bundleJson">Import Metadata JSON Bundle (optional, supports short/long)</label>
-            <textarea id="bundleJson" style="min-height: 70px; font-family: monospace; font-size: 0.8rem;" placeholder='{"short":{"title":"...","description":"...","mode":"private"}}'></textarea>
+            <textarea id="bundleJson" style="min-height: 66px; font-family: monospace; font-size: 0.8rem;" placeholder='{"short":{"title":"...","description":"...","mode":"private"}}'></textarea>
             <div class="row" style="margin-top: 8px;">
               <button type="button" class="btn secondary sm" onclick="importBundle('short')">Load Short Variant</button>
               <button type="button" class="btn secondary sm" onclick="importBundle('long')">Load Long Variant</button>
@@ -228,7 +262,34 @@
             <span>2. YouTube Channel &amp; Metadata</span>
             <span id="langBadge" class="pill">Lang: en</span>
           </h2>
-          <div id="ytControls" style="margin-bottom: 10px;"></div>
+
+          <div class="yt-box">
+            <div id="ytConnectedView" style="display:none;">
+              <div class="channel-card">
+                <div class="channel-meta">
+                  <img id="ytAvatar" src="" alt="" style="display:none;" />
+                  <div>
+                    <div id="ytChannelName" style="font-weight:600; font-size:0.95rem;"></div>
+                    <div id="ytChannelId" class="sub" style="font-size:0.78rem;"></div>
+                  </div>
+                </div>
+                <button type="button" class="btn secondary sm" onclick="disconnectYT()">Disconnect</button>
+              </div>
+            </div>
+
+            <div id="ytConnectView">
+              <div style="font-size:0.86rem; font-weight:600; margin-bottom:6px;">Connect YouTube Channel (OAuth 2.0)</div>
+              <label for="googleClientId" style="margin-top:4px;">Google Web OAuth Client ID (for direct browser upload)</label>
+              <input type="text" id="googleClientId" placeholder="1234567890-xxxx.apps.googleusercontent.com" oninput="saveClientId()" />
+              <div class="row" style="margin-top:8px;">
+                <button type="button" class="btn yt sm" onclick="connectBrowserYouTube()">Connect YouTube Channel</button>
+                <a id="serverOAuthBtn" class="btn secondary sm" href="/api/youtube" style="display:none;">Connect Persistent (Server)</a>
+              </div>
+              <div class="sub" style="margin-top:6px; font-size:0.78rem;">
+                Token stays in browser memory only. Add <code>location.origin</code> to Authorized JavaScript origins in Google Cloud Console.
+              </div>
+            </div>
+          </div>
 
           <label for="title">
             <span>Video Title</span>
@@ -302,14 +363,14 @@
           <span id="validationBadge" class="pill">Ready</span>
         </h2>
         <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
-        <div id="jobMessage" class="sub">Idle — ready to analyze or run pipeline.</div>
+        <div id="jobMessage" class="sub">Idle — ready to analyze, connect YouTube, or run pipeline.</div>
         <pre id="payloadPreview">Click "Analyze Metadata" to inspect the exact YouTube Data API v3 { snippet, status } payload.</pre>
       </section>
 
       <section class="card" style="margin-top: 16px;">
         <h2>
           <span>4. Upload Receipts (Duplicate Protection Manifest)</span>
-          <button type="button" class="btn secondary sm" onclick="clearLocalReceipts()">Clear Demo Receipts</button>
+          <button type="button" class="btn secondary sm" onclick="clearLocalReceipts()">Clear Local Receipts</button>
         </h2>
         <table>
           <thead>
@@ -330,7 +391,11 @@
 
     <script>
       let runtimeMode = 'vercel';
+      let browserAuth = null; // { accessToken, expiresAt, channel: { id, title, thumbnail } }
+      let gsiLoaded = false;
       const LOCAL_RECEIPTS_KEY = 'flow_to_mp4_demo_receipts_v1';
+      const CLIENT_ID_KEY = 'flow_to_mp4_google_client_id';
+      const YT_SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
 
       const PRESETS = {
         himalayas: {
@@ -381,6 +446,10 @@
         document.getElementById('scheduleWrap').style.display = modeEl.value === 'scheduled' ? 'block' : 'none';
       });
 
+      function saveClientId() {
+        localStorage.setItem(CLIENT_ID_KEY, document.getElementById('googleClientId').value.trim());
+      }
+
       function updateCounters() {
         const title = document.getElementById('title').value;
         const desc = document.getElementById('description').value;
@@ -403,6 +472,33 @@
           publishAt: publishLocal ? new Date(publishLocal).toISOString() : undefined,
           audience: document.getElementById('audience').value,
           containsSyntheticMedia: document.getElementById('synthetic').checked,
+        };
+      }
+
+      function buildClientPreview(m) {
+        const isHindi = /[\u0900-\u097F]/.test((m.title || '') + (m.description || ''));
+        const lang = isHindi ? 'hi' : 'en';
+        const tags = String(m.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
+        const hashtags = String(m.hashtags || '').split(/[\s,]+/).map((h) => h.trim()).filter(Boolean).map((h) => (h.startsWith('#') ? h : '#' + h));
+        const desc = [String(m.description || '').trim(), hashtags.join(' ')].filter(Boolean).join('\n\n');
+        return {
+          snippet: {
+            title: String(m.title || '').trim(),
+            description: desc,
+            tags,
+            categoryId: '22',
+            defaultLanguage: lang,
+            defaultAudioLanguage: lang,
+          },
+          status: {
+            privacyStatus: m.mode === 'scheduled' ? 'private' : (m.mode || 'private'),
+            ...(m.mode === 'scheduled' && m.publishAt ? { publishAt: m.publishAt } : {}),
+            selfDeclaredMadeForKids: m.audience === 'kids',
+            containsSyntheticMedia: Boolean(m.containsSyntheticMedia),
+            license: 'youtube',
+            embeddable: true,
+            publicStatsViewable: true,
+          },
         };
       }
 
@@ -431,33 +527,6 @@
         document.getElementById('synthetic').checked = st.containsSyntheticMedia;
         updateCounters();
         previewPayload();
-      }
-
-      function buildClientPreview(m) {
-        const isHindi = /[\u0900-\u097F]/.test((m.title || '') + (m.description || ''));
-        const lang = isHindi ? 'hi' : 'en';
-        const tags = String(m.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
-        const hashtags = String(m.hashtags || '').split(/[\s,]+/).map((h) => h.trim()).filter(Boolean).map((h) => (h.startsWith('#') ? h : '#' + h));
-        const desc = [String(m.description || '').trim(), hashtags.join(' ')].filter(Boolean).join('\n\n');
-        return {
-          snippet: {
-            title: String(m.title || '').trim(),
-            description: desc,
-            tags,
-            categoryId: '22',
-            defaultLanguage: lang,
-            defaultAudioLanguage: lang,
-          },
-          status: {
-            privacyStatus: m.mode === 'scheduled' ? 'private' : (m.mode || 'private'),
-            ...(m.mode === 'scheduled' && m.publishAt ? { publishAt: m.publishAt } : {}),
-            selfDeclaredMadeForKids: m.audience === 'kids',
-            containsSyntheticMedia: Boolean(m.containsSyntheticMedia),
-            license: 'youtube',
-            embeddable: true,
-            publicStatsViewable: true,
-          },
-        };
       }
 
       async function previewPayload() {
@@ -499,41 +568,145 @@
         return fallback;
       }
 
+      function renderChannelUI(channel) {
+        const statusEl = document.getElementById('channelStatus');
+        const connectedView = document.getElementById('ytConnectedView');
+        const connectView = document.getElementById('ytConnectView');
+        if (channel) {
+          statusEl.innerHTML = `<span class="pill ok">YouTube: ${channel.title}</span>`;
+          document.getElementById('ytChannelName').textContent = channel.title;
+          document.getElementById('ytChannelId').textContent = `Channel ID: ${channel.id}`;
+          const avatar = document.getElementById('ytAvatar');
+          if (channel.thumbnail) {
+            avatar.src = channel.thumbnail;
+            avatar.style.display = 'block';
+          } else {
+            avatar.style.display = 'none';
+          }
+          connectedView.style.display = 'block';
+          connectView.style.display = 'none';
+        } else {
+          statusEl.innerHTML = `<span class="pill warn">YouTube Not Connected</span>`;
+          connectedView.style.display = 'none';
+          connectView.style.display = 'block';
+        }
+      }
+
+      function loadGoogleGsi() {
+        if (gsiLoaded || window.google?.accounts?.oauth2) {
+          gsiLoaded = true;
+          return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://accounts.google.com/gsi/client';
+          s.async = true;
+          s.onload = () => { gsiLoaded = true; resolve(); };
+          s.onerror = () => reject(new Error('Failed to load Google Identity Services script.'));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function connectBrowserYouTube() {
+        const clientId = document.getElementById('googleClientId').value.trim();
+        if (!clientId) {
+          alert('Enter your Google OAuth Web Client ID first (from Google Cloud Console).');
+          return;
+        }
+        saveClientId();
+        await loadGoogleGsi();
+        const client = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: YT_SCOPES,
+          callback: async (resp) => {
+            if (resp.error || !resp.access_token) {
+              document.getElementById('jobMessage').textContent = 'Google OAuth error: ' + (resp.error || 'No token');
+              return;
+            }
+            const chRes = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', {
+              headers: { Authorization: `Bearer ${resp.access_token}` },
+            });
+            const chData = await chRes.json();
+            const item = chData.items?.[0];
+            if (!item) {
+              document.getElementById('jobMessage').textContent = 'No YouTube channel found on this Google account.';
+              return;
+            }
+            browserAuth = {
+              accessToken: resp.access_token,
+              expiresAt: Date.now() + (Number(resp.expires_in) || 3600) * 1000,
+              channel: {
+                id: item.id,
+                title: item.snippet?.title || 'YouTube Channel',
+                thumbnail: item.snippet?.thumbnails?.default?.url || '',
+              },
+            };
+            renderChannelUI(browserAuth.channel);
+            document.getElementById('jobMessage').textContent = `Connected to YouTube channel: ${browserAuth.channel.title}`;
+            updateRunButtonLabel();
+          },
+        });
+        client.requestAccessToken({ prompt: 'select_account' });
+      }
+
+      function onFilePicked() {
+        const file = document.getElementById('mp4File').files[0];
+        const info = document.getElementById('fileInfo');
+        if (file) {
+          const mb = (file.size / (1024 * 1024)).toFixed(2);
+          info.textContent = `Selected: ${file.name} (${mb} MB) — ready for direct YouTube upload.`;
+        } else {
+          info.textContent = 'No MP4 selected — select a file to upload directly to YouTube from Vercel.';
+        }
+        updateRunButtonLabel();
+      }
+
+      function updateRunButtonLabel() {
+        const btn = document.getElementById('runBtn');
+        const hasFile = Boolean(document.getElementById('mp4File').files[0]);
+        if (hasFile && browserAuth) {
+          btn.textContent = 'Upload MP4 to YouTube';
+        } else if (runtimeMode === 'local') {
+          btn.textContent = 'Generate & Auto-Upload';
+        } else {
+          btn.textContent = 'Simulate Flow & Auto-Upload';
+        }
+      }
+
       async function loadStatus() {
         const res = await fetch('/api/status');
         const data = await res.json();
         runtimeMode = data.runtime || 'vercel';
 
+        const savedClientId = localStorage.getItem(CLIENT_ID_KEY) || '';
+        document.getElementById('googleClientId').value = data.clientId || savedClientId;
+
         const rtEl = document.getElementById('runtimeBadge');
         if (runtimeMode === 'local') {
           rtEl.className = 'pill ok';
           rtEl.textContent = 'Local Studio (Chrome Ready)';
+          document.getElementById('serverOAuthBtn').href = '/api/youtube/auth';
         } else {
           rtEl.className = 'pill warn';
-          rtEl.textContent = 'Vercel Preview (Dry-Run Mode)';
+          rtEl.textContent = 'Vercel Studio';
           document.getElementById('flowCheckBtn').disabled = true;
           document.getElementById('flowInfo').textContent =
-            'Vercel mode simulates Flow + SHA-256 + Duplicate Check. Run `npm start` locally for real Chrome automation.';
-          document.getElementById('runBtn').textContent = 'Simulate Flow & Auto-Upload';
+            'On Vercel: connect YouTube above & pick a Flow MP4 to upload live, or run simulation without a file.';
         }
 
-        const statusEl = document.getElementById('channelStatus');
-        const ytControls = document.getElementById('ytControls');
-        if (data.youtubeChannel) {
-          statusEl.innerHTML = `<span class="pill ok">YouTube: ${data.youtubeChannel.title}</span>`;
-          ytControls.innerHTML = `<button class="btn secondary sm" onclick="disconnectYT()">Disconnect ${data.youtubeChannel.title}</button>`;
-        } else if (data.oauthConfigured) {
-          statusEl.innerHTML = `<span class="pill warn">YouTube Not Connected</span>`;
-          ytControls.innerHTML = `<a class="btn sm" href="/api/youtube/auth">Connect YouTube Channel</a>`;
-        } else {
-          statusEl.innerHTML = `<span class="pill warn">OAuth Env Not Set</span>`;
-          ytControls.innerHTML = `<span class="sub">Set <code>YOUTUBE_CLIENT_ID</code> &amp; <code>YOUTUBE_CLIENT_SECRET</code> in Vercel/<code>.env</code> for live uploads.</span>`;
+        if (data.oauthConfigured) {
+          document.getElementById('serverOAuthBtn').style.display = 'inline-flex';
         }
+        renderChannelUI(data.youtubeChannel || browserAuth?.channel || null);
+        updateRunButtonLabel();
         loadReceipts();
       }
 
       async function disconnectYT() {
-        await fetch('/api/youtube/disconnect', { method: 'POST' });
+        browserAuth = null;
+        if (runtimeMode === 'local') {
+          await fetch('/api/youtube/disconnect', { method: 'POST' });
+        }
         loadStatus();
       }
 
@@ -564,7 +737,7 @@
         const list = getDemoReceipts();
         const r = list[idx];
         if (!r) return;
-        const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify(r, null, 2) + '\n'], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `YouTube-Receipt-${r.episodeId}.json`;
@@ -599,11 +772,88 @@
           .join('');
       }
 
-      async function sha256Hex(text) {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-        return Array.from(new Uint8Array(buf))
+      async function sha256Buffer(buf) {
+        const digest = await crypto.subtle.digest('SHA-256', buf);
+        return Array.from(new Uint8Array(digest))
           .map((b) => b.toString(16).padStart(2, '0'))
           .join('');
+      }
+
+      async function uploadSelectedFileDirect(file) {
+        const resource = await previewPayload();
+        if (!resource) return;
+        if (!browserAuth?.accessToken) {
+          alert('Connect your YouTube Channel first.');
+          return;
+        }
+
+        const fill = document.getElementById('progressFill');
+        const msg = document.getElementById('jobMessage');
+        fill.style.width = '15%';
+        msg.textContent = '[hashing] Computing MP4 SHA-256 & checking duplicate manifest...';
+
+        const bytes = await file.arrayBuffer();
+        const sha256 = await sha256Buffer(bytes);
+        const episodeId = `ep-${sha256.slice(0, 16)}`;
+        const titleKey = resource.snippet.title.trim().toLowerCase().replace(/\s+/g, ' ');
+        const existing = getDemoReceipts();
+        const dup = existing.find(
+          (r) => !r.simulated && (r.episodeId === episodeId || r.sha256 === sha256 || r.title.trim().toLowerCase().replace(/\s+/g, ' ') === titleKey)
+        );
+        if (dup) {
+          fill.style.width = '100%';
+          msg.textContent = `Blocked (Duplicate): Already uploaded as "${dup.title}" (${dup.videoId}).`;
+          return;
+        }
+
+        fill.style.width = '35%';
+        msg.textContent = '[initiating] Starting YouTube resumable upload session...';
+
+        const initRes = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${browserAuth.accessToken}`,
+            'Content-Type': 'application/json; charset=UTF-8',
+            'X-Upload-Content-Length': String(file.size),
+            'X-Upload-Content-Type': file.type || 'video/mp4',
+          },
+          body: JSON.stringify(resource),
+        });
+        if (!initRes.ok) {
+          throw new Error(`YouTube upload init failed (${initRes.status}): ${await initRes.text()}`);
+        }
+        const uploadUrl = initRes.headers.get('location');
+        if (!uploadUrl) throw new Error('Missing YouTube resumable upload Location header.');
+
+        fill.style.width = '65%';
+        msg.textContent = '[uploading] Uploading MP4 directly to YouTube...';
+
+        const putRes = await fetch(uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': file.type || 'video/mp4' },
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new Error(`YouTube upload failed (${putRes.status}): ${await putRes.text()}`);
+        }
+        const video = await putRes.json();
+        const receipt = {
+          episodeId,
+          sha256,
+          title: resource.snippet.title,
+          channelId: browserAuth.channel.id,
+          visibility: video.status?.privacyStatus || resource.status.privacyStatus,
+          audience: resource.status.selfDeclaredMadeForKids ? 'kids' : 'general',
+          containsSyntheticMedia: resource.status.containsSyntheticMedia,
+          uploadedAt: new Date().toISOString(),
+          videoId: video.id,
+          watchUrl: `https://www.youtube.com/watch?v=${video.id}`,
+          studioUrl: `https://studio.youtube.com/video/${video.id}/edit`,
+        };
+        localStorage.setItem(LOCAL_RECEIPTS_KEY, JSON.stringify([receipt, ...existing].slice(0, 50)));
+        fill.style.width = '100%';
+        msg.innerHTML = `[done] Uploaded! <a href="${receipt.watchUrl}" target="_blank">Watch</a> · <a href="${receipt.studioUrl}" target="_blank">YouTube Studio</a>`;
+        loadReceipts();
       }
 
       async function runVercelSimulation() {
@@ -622,7 +872,7 @@
           [20, '[prompting] Submitting prompt to Google Flow...'],
           [45, '[generating] Rendering MP4 in Google Flow...'],
           [70, '[hashing] Computing SHA-256 & checking duplicate manifest...'],
-          [90, '[uploading] Streaming 2 MiB chunks to YouTube Data API v3...'],
+          [90, '[uploading] Streaming chunks to YouTube Data API v3...'],
         ];
         for (const [pct, text] of steps) {
           fill.style.width = `${pct}%`;
@@ -630,7 +880,7 @@
           await new Promise((r) => setTimeout(r, 350));
         }
 
-        const hash = await sha256Hex(`${prompt}|${document.getElementById('aspectRatio').value}`);
+        const hash = await sha256Buffer(new TextEncoder().encode(`${prompt}|${document.getElementById('aspectRatio').value}`));
         const episodeId = `ep-${hash.slice(0, 16)}`;
         const titleKey = resource.snippet.title.trim().toLowerCase().replace(/\s+/g, ' ');
         const existing = getDemoReceipts();
@@ -664,6 +914,12 @@
         const btn = document.getElementById('runBtn');
         btn.disabled = true;
         try {
+          const pickedFile = document.getElementById('mp4File').files[0];
+          if (pickedFile && browserAuth?.accessToken) {
+            await uploadSelectedFileDirect(pickedFile);
+            return;
+          }
+
           if (runtimeMode !== 'local') {
             await runVercelSimulation();
             return;
@@ -698,6 +954,8 @@
               }
             }, 1500);
           });
+        } catch (err) {
+          document.getElementById('jobMessage').textContent = 'Error: ' + (err.message || err);
         } finally {
           btn.disabled = false;
         }
