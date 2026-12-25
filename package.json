@@ -1,0 +1,24 @@
+{
+  "name": "flow-to-mp4",
+  "version": "1.0.0",
+  "description": "Generate videos with Google Flow (flow.google.com) via local Chrome automation and automatically upload to YouTube with full metadata, duplicate protection, and receipts.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "login": "node src/cli.mjs login",
+    "pipeline": "node src/cli.mjs pipeline",
+    "upload": "node src/cli.mjs upload",
+    "mcp": "node mcp/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "playwright": "^1.52.0",
+    "zod": "^3.24.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "license": "ISC"
+}

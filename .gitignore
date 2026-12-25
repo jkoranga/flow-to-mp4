@@ -1,0 +1,9 @@
+node_modules/
+.env
+.flow-mcp/
+.flow-to-mp4/
+downloads/
+output/
+*.mp4
+YouTube-Receipt.json
+.DS_Store

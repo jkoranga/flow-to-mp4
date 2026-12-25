@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>flow-to-mp4 — Google Flow to YouTube Studio</title>
+    <style>
+      :root {
+        --bg: #0b0f17;
+        --panel: #131a26;
+        --border: #233046;
+        --text: #e6edf7;
+        --muted: #8fa1bc;
+        --accent: #4f8cff;
+        --ok: #2ecc71;
+        --warn: #f39c12;
+        --err: #e74c3c;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      .wrap {
+        max-width: 1020px;
+        margin: 0 auto;
+        padding: 24px 18px 48px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      h1 { margin: 0; font-size: 1.4rem; }
+      .sub { color: var(--muted); font-size: 0.9rem; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .card h2 {
+        margin: 0 0 12px;
+        font-size: 1.05rem;
+      }
+      label {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-top: 10px;
+        margin-bottom: 4px;
+      }
+      input[type="text"],
+      input[type="datetime-local"],
+      textarea,
+      select {
+        width: 100%;
+        background: #0d131d;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 11px;
+        font: inherit;
+        font-size: 0.92rem;
+      }
+      textarea { min-height: 88px; resize: vertical; }
+      .row { display: flex; gap: 10px; }
+      .row > * { flex: 1; }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        font-size: 0.9rem;
+        color: var(--text);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.92rem;
+      }
+      .btn.secondary { background: #1e293b; border: 1px solid var(--border); }
+      .btn.danger { background: #7f1d1d; }
+      .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      .pill {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        background: #1e293b;
+        color: var(--muted);
+      }
+      .pill.ok { background: rgba(46, 204, 113, 0.16); color: var(--ok); }
+      .pill.warn { background: rgba(243, 156, 18, 0.16); color: var(--warn); }
+      .progress-bar {
+        height: 8px;
+        background: #0d131d;
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 12px 0 6px;
+        border: 1px solid var(--border);
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        transition: width 0.25s ease;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+        margin-top: 8px;
+      }
+      th, td {
+        text-align: left;
+        padding: 8px 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      th { color: var(--muted); font-weight: 600; }
+      a { color: #7ab0ff; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>flow-to-mp4</h1>
+          <div class="sub">Google Flow Video Generator + Automatic YouTube Upload with Metadata &amp; Receipts</div>
+        </div>
+        <div id="channelStatus">
+          <span class="pill">Checking status...</span>
+        </div>
+      </header>
+
+      <div class="grid">
+        <section class="card">
+          <h2>1. Google Flow Prompt</h2>
+          <label for="prompt">Video Prompt</label>
+          <textarea id="prompt" placeholder="Cinematic drone shot over misty Himalayan mountains at sunrise, golden hour, 4k..."></textarea>
+
+          <div class="row">
+            <div>
+              <label for="aspectRatio">Aspect Ratio</label>
+              <select id="aspectRatio">
+                <option value="16:9">16:9 (Landscape / Standard)</option>
+                <option value="9:16">9:16 (Vertical / YouTube Shorts)</option>
+              </select>
+            </div>
+            <div>
+              <label for="flowSession">Flow Browser Session</label>
+              <button type="button" class="btn secondary" style="width:100%" onclick="checkFlow()">Check Flow Login</button>
+            </div>
+          </div>
+          <div id="flowInfo" class="sub" style="margin-top:8px;">Run <code>npm run login</code> once to sign into flow.google.com.</div>
+        </section>
+
+        <section class="card">
+          <h2>2. YouTube Channel &amp; Metadata</h2>
+          <div id="ytControls" style="margin-bottom: 10px;"></div>
+
+          <label for="title">Video Title</label>
+          <input type="text" id="title" maxlength="100" placeholder="Himalayan Sunrise — AI Cinematic Short" />
+
+          <label for="description">Description</label>
+          <textarea id="description" placeholder="Generated with Google Flow..."></textarea>
+
+          <div class="row">
+            <div>
+              <label for="hashtags">Hashtags</label>
+              <input type="text" id="hashtags" placeholder="#shorts #ai #cinematic" />
+            </div>
+            <div>
+              <label for="tags">Tags (comma-separated)</label>
+              <input type="text" id="tags" placeholder="google flow, ai video, himalayas" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="mode">Visibility</label>
+              <select id="mode">
+                <option value="private">Private (Safe default)</option>
+                <option value="unlisted">Unlisted</option>
+                <option value="public">Public</option>
+                <option value="scheduled">Scheduled</option>
+              </select>
+            </div>
+            <div>
+              <label for="audience">Audience</label>
+              <select id="audience">
+                <option value="general">No, not made for kids</option>
+                <option value="kids">Yes, made for kids</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="scheduleWrap" style="display:none;">
+            <label for="publishAt">Schedule Publish Time</label>
+            <input type="datetime-local" id="publishAt" />
+          </div>
+
+          <label class="check">
+            <input type="checkbox" id="synthetic" checked />
+            Disclose altered / synthetic media (AI-generated)
+          </label>
+          <label class="check">
+            <input type="checkbox" id="autoUpload" checked />
+            Automatically upload to YouTube after Google Flow finishes
+          </label>
+
+          <div style="margin-top: 16px;">
+            <button id="runBtn" class="btn" style="width:100%" onclick="startJob()">Generate Video &amp; Auto-Upload</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top: 16px;">
+        <h2>3. Live Pipeline Status</h2>
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="jobMessage" class="sub">Idle — ready to start.</div>
+      </section>
+
+      <section class="card" style="margin-top: 16px;">
+        <h2>4. Upload Receipts (Duplicate Protection Manifest)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Episode ID</th>
+              <th>Title</th>
+              <th>Visibility</th>
+              <th>Video</th>
+              <th>Uploaded</th>
+            </tr>
+          </thead>
+          <tbody id="receiptsBody">
+            <tr><td colspan="5" class="sub">No uploads recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <script>
+      const modeEl = document.getElementById('mode');
+      modeEl.addEventListener('change', () => {
+        document.getElementById('scheduleWrap').style.display = modeEl.value === 'scheduled' ? 'block' : 'none';
+      });
+
+      async function loadStatus() {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const statusEl = document.getElementById('channelStatus');
+        const ytControls = document.getElementById('ytControls');
+
+        if (data.youtubeChannel) {
+          statusEl.innerHTML = `<span class="pill ok">YouTube: ${data.youtubeChannel.title}</span>`;
+          ytControls.innerHTML = `<button class="btn secondary" onclick="disconnectYT()">Disconnect ${data.youtubeChannel.title}</button>`;
+        } else if (data.oauthConfigured) {
+          statusEl.innerHTML = `<span class="pill warn">YouTube Not Connected</span>`;
+          ytControls.innerHTML = `<a class="btn" href="/api/youtube/auth">Connect YouTube Channel</a>`;
+        } else {
+          statusEl.innerHTML = `<span class="pill warn">Set YOUTUBE_CLIENT_ID in .env</span>`;
+          ytControls.innerHTML = `<span class="sub">Configure OAuth in <code>.env</code> to enable uploads.</span>`;
+        }
+        loadReceipts();
+      }
+
+      async function disconnectYT() {
+        await fetch('/api/youtube/disconnect', { method: 'POST' });
+        loadStatus();
+      }
+
+      async function checkFlow() {
+        const el = document.getElementById('flowInfo');
+        el.textContent = 'Checking Chrome session...';
+        const res = await fetch('/api/flow/session');
+        const data = await res.json();
+        el.textContent = data.signedIn
+          ? `Signed in to Google Flow (${data.title || data.url})`
+          : 'Not signed in — run `npm run login` in terminal.';
+      }
+
+      async function loadReceipts() {
+        const res = await fetch('/api/receipts');
+        const data = await res.json();
+        const body = document.getElementById('receiptsBody');
+        if (!data.receipts?.length) {
+          body.innerHTML = '<tr><td colspan="5" class="sub">No uploads recorded yet.</td></tr>';
+          return;
+        }
+        body.innerHTML = data.receipts
+          .map(
+            (r) => `<tr>
+              <td><code>${r.episodeId}</code></td>
+              <td>${r.title}</td>
+              <td>${r.visibility}</td>
+              <td><a href="${r.watchUrl}" target="_blank">${r.videoId}</a> · <a href="${r.studioUrl}" target="_blank">Studio</a></td>
+              <td>${new Date(r.uploadedAt).toLocaleString()}</td>
+            </tr>`
+          )
+          .join('');
+      }
+
+      async function startJob() {
+        const btn = document.getElementById('runBtn');
+        btn.disabled = true;
+        const publishLocal = document.getElementById('publishAt').value;
+        const payload = {
+          prompt: document.getElementById('prompt').value,
+          aspectRatio: document.getElementById('aspectRatio').value,
+          autoUpload: document.getElementById('autoUpload').checked,
+          metadata: {
+            title: document.getElementById('title').value,
+            description: document.getElementById('description').value,
+            hashtags: document.getElementById('hashtags').value,
+            tags: document.getElementById('tags').value,
+            mode: document.getElementById('mode').value,
+            publishAt: publishLocal ? new Date(publishLocal).toISOString() : undefined,
+            audience: document.getElementById('audience').value,
+            containsSyntheticMedia: document.getElementById('synthetic').checked,
+          },
+        };
+
+        const res = await fetch('/api/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const { jobId, error } = await res.json();
+        if (error) {
+          document.getElementById('jobMessage').textContent = 'Error: ' + error;
+          btn.disabled = false;
+          return;
+        }
+
+        const timer = setInterval(async () => {
+          const jr = await fetch(`/api/jobs/${jobId}`);
+          const job = await jr.json();
+          document.getElementById('progressFill').style.width = `${job.percent || 10}%`;
+          document.getElementById('jobMessage').textContent = `[${job.stage}] ${job.message}`;
+          if (job.status === 'completed' || job.status === 'failed') {
+            clearInterval(timer);
+            btn.disabled = false;
+            loadReceipts();
+          }
+        }, 1500);
+      }
+
+      loadStatus();
+    </script>
+  </body>
+</html>
